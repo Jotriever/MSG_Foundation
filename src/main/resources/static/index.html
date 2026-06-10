@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MSG Foundation Management</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+    header { background: #1a3a5c; color: #fff; padding: 14px 24px; font-size: 1.2rem; font-weight: 700; }
+    .tab-bar { display: flex; background: #fff; border-bottom: 2px solid #1a3a5c; }
+    .tab-btn { padding: 12px 22px; cursor: pointer; border: none; background: none;
+               font-size: .9rem; font-weight: 600; color: #555; transition: .2s; }
+    .tab-btn.active { color: #1a3a5c; border-bottom: 3px solid #1a3a5c; }
+    .tab-btn:hover { background: #f0f4ff; }
+    .tab-panel { display: none; padding: 24px; max-width: 1100px; margin: 0 auto; }
+    .tab-panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    .card h3 { font-size: .95rem; color: #1a3a5c; margin-bottom: 14px; border-bottom: 1px solid #e0e7ef; padding-bottom: 8px; }
+    label { display: block; font-size: .82rem; color: #666; margin-bottom: 3px; margin-top: 10px; }
+    input, select { width: 100%; padding: 7px 10px; border: 1px solid #ccd; border-radius: 5px; font-size: .88rem; }
+    .btn { display: inline-block; margin-top: 14px; padding: 8px 18px; background: #1a3a5c;
+           color: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: .88rem; }
+    .btn:hover { background: #2a5a8c; }
+    .btn-sm { padding: 5px 12px; font-size: .82rem; margin-top: 6px; }
+    .result { margin-top: 14px; font-size: .82rem; background: #f4f8ff; border: 1px solid #c8d8f0;
+              border-radius: 5px; padding: 10px; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow-y: auto; }
+    .result.error { background: #fff4f4; border-color: #f0c0c0; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 10px; }
+    th { background: #e8eef6; padding: 7px 9px; text-align: left; font-weight: 600; color: #1a3a5c; }
+    td { padding: 6px 9px; border-bottom: 1px solid #eef; }
+    tr:hover td { background: #f6f9ff; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .75rem; font-weight: 600; }
+    .badge-active { background: #d4edda; color: #155724; }
+    .funds-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+    .funds-item { background: #f0f4ff; border-radius: 6px; padding: 12px; text-align: center; }
+    .funds-item .label { font-size: .75rem; color: #666; }
+    .funds-item .value { font-size: 1.1rem; font-weight: 700; color: #1a3a5c; margin-top: 4px; }
+    .funds-item.highlight { background: #1a3a5c; color: #fff; }
+    .funds-item.highlight .label { color: #aac; }
+    .funds-item.highlight .value { color: #fff; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .funds-grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<header>MSG Foundation — 파일럿 관리 시스템</header>
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('couple')">부부 관리</button>
+  <button class="tab-btn" onclick="showTab('mortgage')">모기지 관리</button>
+  <button class="tab-btn" onclick="showTab('funds')">자금 관리</button>
+  <button class="tab-btn" onclick="showTab('invest')">투자 / 운영비</button>
+  <button class="tab-btn" onclick="showTab('config')">시스템 설정</button>
+</div>
+
+<!-- ══════════════════════════════ TAB 1: 부부 관리 ══════════════════════════════ -->
+<div id="tab-couple" class="tab-panel active">
+  <div class="grid">
+    <div class="card">
+      <h3>UC-08 · 부부 정보 등록</h3>
+      <label>이름</label><input id="c-name" placeholder="홍길동 / 홍길녀" />
+      <label>오프라인 심사 ID</label><input id="c-screen" placeholder="선택 입력" />
+      <label>주간 합산 총소득 ($)</label><input id="c-income" type="number" step="0.01" placeholder="예: 1500.00" />
+      <button class="btn" onclick="registerCouple()">등록</button>
+      <div id="c-result" class="result" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>UC-09 · 부부 소득 갱신</h3>
+      <label>부부 선택</label>
+      <select id="ci-id"><option value="">-- 부부를 선택하세요 --</option></select>
+      <label>새 주간 합산 총소득 ($)</label><input id="ci-income" type="number" step="0.01" />
+      <button class="btn" onclick="renewIncome()">갱신</button>
+      <div id="ci-result" class="result" style="display:none"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>부부 목록</h3>
+    <button class="btn btn-sm" onclick="loadCouples()">새로고침</button>
+    <div id="couple-table"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ TAB 2: 모기지 관리 ══════════════════════════════ -->
+<div id="tab-mortgage" class="tab-panel">
+  <div class="grid">
+    <div class="card">
+      <h3>UC-03 · 신규 모기지 등록</h3>
+      <label>기준 주 시작일 (UC-01 실행된 주)</label><input id="m-week" type="date" />
+      <label>부부 선택</label>
+      <select id="m-couple"><option value="">-- 부부를 선택하세요 --</option></select>
+      <label>주택 구매 가격 ($)</label><input id="m-price" type="number" step="0.01" />
+      <label>연이자율 (비워두면 기본값 사용)</label><input id="m-rate" type="number" step="0.001" placeholder="예: 0.075" />
+      <label>연간 부동산세 ($)</label><input id="m-tax" type="number" step="0.01" />
+      <label>연간 보험료 ($)</label><input id="m-ins" type="number" step="0.01" />
+      <button class="btn" onclick="registerMortgage()">등록</button>
+      <div id="m-result" class="result" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>UC-10 · 부동산세 / 보험료 갱신</h3>
+      <label>모기지 선택</label>
+      <select id="me-id"><option value="">-- 모기지를 선택하세요 --</option></select>
+      <label>새 연간 부동산세 ($, 비워두면 미변경)</label><input id="me-tax" type="number" step="0.01" />
+      <label>새 연간 보험료 ($, 비워두면 미변경)</label><input id="me-ins" type="number" step="0.01" />
+      <button class="btn" onclick="renewEscrow()">갱신</button>
+      <div id="me-result" class="result" style="display:none"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>UC-06 · 모기지 목록</h3>
+    <button class="btn btn-sm" onclick="loadMortgages()">새로고침</button>
+    <div id="mortgage-table"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ TAB 3: 자금 관리 ══════════════════════════════ -->
+<div id="tab-funds" class="tab-panel">
+  <div class="grid">
+    <div class="card">
+      <h3>UC-01 · 주간 자금 계산 실행</h3>
+      <label>주 시작일 (월요일)</label><input id="wf-week" type="date" />
+      <button class="btn" onclick="calcFunds()">계산 실행</button>
+      <div id="wf-result"></div>
+    </div>
+    <div class="card">
+      <h3>UC-02 · 잔여 자금 기록</h3>
+      <label>주 시작일</label><input id="rfr-week" type="date" />
+      <button class="btn" onclick="recordRemaining()">잔여 자금 기록</button>
+      <div id="rfr-result" class="result" style="display:none"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>UC-11 · 주간 실제 상환액 입력</h3>
+    <div class="grid" style="margin-bottom:10px">
+      <div>
+        <label>기준 주 시작일</label>
+        <input id="rp-week" type="date" />
+        <button class="btn btn-sm" onclick="loadExpected()">기대 상환액 조회</button>
+      </div>
+      <div>
+        <label>모기지 선택</label>
+        <select id="rp-acc"><option value="">-- 모기지를 선택하세요 --</option></select>
+        <label>실제 수금액 ($)</label><input id="rp-amt" type="number" step="0.01" />
+        <label>담당자</label><input id="rp-by" placeholder="자금집행관리자" />
+        <button class="btn btn-sm" onclick="submitRepayment()">입력</button>
+        <div id="rp-result" class="result" style="display:none"></div>
+      </div>
+    </div>
+    <div id="expected-table"></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>UC-04 · 주간 자금 결산서 출력</h3>
+    <label>주 시작일</label>
+    <div style="display:flex;gap:10px;align-items:flex-end">
+      <input id="rpt-week" type="date" style="flex:1" />
+      <button class="btn" style="margin-top:0" onclick="loadReport()">결산서 출력</button>
+    </div>
+    <div id="report-result" class="result" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ TAB 4: 투자 / 운영비 ══════════════════════════════ -->
+<div id="tab-invest" class="tab-panel">
+  <div class="grid">
+    <div class="card">
+      <h3>UC-13 · 투자 수익 입력 / 신규 추가</h3>
+      <label>항목 번호 (비워두면 신규 생성)</label><input id="inv-id" placeholder="itemNumber" />
+      <label>항목 이름</label><input id="inv-name" placeholder="신규 항목 이름" />
+      <label>연간 예상 수익 ($)</label><input id="inv-ret" type="number" step="0.01" />
+      <button class="btn" onclick="saveInvestment()">저장</button>
+      <div id="inv-result" class="result" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>UC-12 · 운영비 예측치 입력</h3>
+      <div id="oe-current" class="result" style="display:block;margin-bottom:10px">로딩 중...</div>
+      <label>새 연간 예상 운영비 ($)</label><input id="oe-val" type="number" step="0.01" />
+      <button class="btn" onclick="saveOpEx()">갱신</button>
+      <div id="oe-result" class="result" style="display:none"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>UC-05 · 투자 목록</h3>
+    <button class="btn btn-sm" onclick="loadInvestments()">새로고침</button>
+    <div id="invest-table"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ TAB 5: 시스템 설정 ══════════════════════════════ -->
+<div id="tab-config" class="tab-panel">
+  <div class="grid">
+    <div class="card">
+      <h3>UC-07 · 기본 연이자율 변경</h3>
+      <div id="cfg-current" class="result" style="display:block;margin-bottom:10px">로딩 중...</div>
+      <label>새 기본 연이자율 (예: 0.075 = 7.5%)</label>
+      <input id="cfg-rate" type="number" step="0.001" placeholder="0.075" />
+      <button class="btn" onclick="saveConfig()">변경</button>
+      <div id="cfg-result" class="result" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>기본자금 (초기 보유 자금) 설정</h3>
+      <p style="font-size:.82rem;color:#666;margin-top:8px">첫 주 계산 시 전주 잔여 자금이 없을 때 사용됩니다.</p>
+      <label>기본자금 ($)</label>
+      <input id="cfg-capital" type="number" step="0.01" placeholder="100000.00" />
+      <button class="btn" onclick="saveCapital()">변경</button>
+      <div id="cfg-capital-result" class="result" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+
+// ─── 탭 전환 ─────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'invest') { loadInvestments(); loadOpEx(); }
+  if (name === 'config') loadConfig();
+  if (name === 'couple') loadCouples();
+  if (name === 'mortgage') { loadMortgages(); populateCoupleSelects(); }
+  if (name === 'funds') populateMortgageSelects();
+}
+
+// ─── 드롭다운 자동 채우기 ────────────────────────────────────
+async function populateCoupleSelects() {
+  const list = await api('GET', '/api/couples').catch(() => []);
+  const selects = ['ci-id', 'm-couple'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- 부부를 선택하세요 --</option>';
+    list.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.coupleId;
+      opt.textContent = `${c.coupleId} · ${c.coupleName}  (주간소득: ${fmtMoney(c.weeklyGrossIncome)})`;
+      sel.appendChild(opt);
+    });
+    if (cur) sel.value = cur;
+  });
+}
+
+async function populateMortgageSelects() {
+  const list = await api('GET', '/api/mortgages').catch(() => []);
+  const selects = ['me-id', 'rp-acc'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- 모기지를 선택하세요 --</option>';
+    list.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.accountNumber;
+      opt.textContent = `${m.accountNumber} · ${m.coupleName}  ($${parseFloat(m.originalPurchasePrice).toLocaleString()})`;
+      sel.appendChild(opt);
+    });
+    if (cur) sel.value = cur;
+  });
+}
+
+// ─── 유틸 ────────────────────────────────────────────────────
+function fmt(v) { return v == null ? '-' : (typeof v === 'number' ? v.toFixed(2) : v); }
+function fmtMoney(v) { return v == null ? '-' : '$' + parseFloat(v).toFixed(2); }
+
+function show(id, text, isError) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.textContent = typeof text === 'object' ? JSON.stringify(text, null, 2) : text;
+  el.className = 'result' + (isError ? ' error' : '');
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(json.error || r.statusText);
+  return json;
+}
+
+// ─── 부부 관리 ───────────────────────────────────────────────
+async function registerCouple() {
+  try {
+    const r = await api('POST', '/api/couples', {
+      coupleName: document.getElementById('c-name').value,
+      offlineScreeningId: document.getElementById('c-screen').value,
+      weeklyGrossIncome: parseFloat(document.getElementById('c-income').value)
+    });
+    show('c-result', `등록 완료 — ID: ${r.coupleId}\n이름: ${r.coupleName}\n주간소득: ${fmtMoney(r.weeklyGrossIncome)}`);
+    loadCouples();
+    populateCoupleSelects();
+  } catch(e) { show('c-result', e.message, true); }
+}
+
+async function renewIncome() {
+  try {
+    const r = await api('PATCH', `/api/couples/${document.getElementById('ci-id').value}/income`, {
+      weeklyGrossIncome: parseFloat(document.getElementById('ci-income').value)
+    });
+    show('ci-result', `갱신 완료 — ID: ${r.coupleId}\n새 주간소득: ${fmtMoney(r.weeklyGrossIncome)}\n갱신일: ${r.incomeLastUpdatedDate}`);
+    loadCouples();
+  } catch(e) { show('ci-result', e.message, true); }
+}
+
+async function loadCouples() {
+  const list = await api('GET', '/api/couples');
+  const el = document.getElementById('couple-table');
+  if (!list.length) { el.innerHTML = '<p style="margin-top:10px;color:#999">등록된 부부 없음</p>'; return; }
+  el.innerHTML = `<table>
+    <tr><th>ID</th><th>이름</th><th>주간 총소득</th><th>소득 갱신일</th><th>등록일</th></tr>
+    ${list.map(c=>`<tr>
+      <td>${c.coupleId}</td><td>${c.coupleName}</td><td>${fmtMoney(c.weeklyGrossIncome)}</td>
+      <td>${c.incomeLastUpdatedDate}</td><td>${c.registeredDate}</td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+// ─── 모기지 관리 ─────────────────────────────────────────────
+async function registerMortgage() {
+  try {
+    const rateVal = document.getElementById('m-rate').value;
+    const body = {
+      weekStart: document.getElementById('m-week').value,
+      coupleId: document.getElementById('m-couple').value,
+      originalPurchasePrice: parseFloat(document.getElementById('m-price').value),
+      annualRealEstateTax: parseFloat(document.getElementById('m-tax').value),
+      annualHomeownerInsurance: parseFloat(document.getElementById('m-ins').value)
+    };
+    if (rateVal) body.annualInterestRate = parseFloat(rateVal);
+    const r = await api('POST', '/api/mortgages', body);
+    show('m-result', `등록 완료 — 계좌번호: ${r.accountNumber}\n주간P&I: ${fmtMoney(r.weeklyPIPayment)}\n기대상환: ${fmtMoney(r.expectedWeeklyRepayment)}\nMSG보조금: ${fmtMoney(r.msgSubsidy)}`);
+    loadMortgages();
+    populateMortgageSelects();
+  } catch(e) { show('m-result', e.message, true); }
+}
+
+async function renewEscrow() {
+  try {
+    const body = {};
+    const t = document.getElementById('me-tax').value;
+    const i = document.getElementById('me-ins').value;
+    if (t) body.annualRealEstateTax = parseFloat(t);
+    if (i) body.annualHomeownerInsurance = parseFloat(i);
+    const r = await api('PATCH', `/api/mortgages/${document.getElementById('me-id').value}/escrow`, body);
+    show('me-result', `갱신 완료\n부동산세: ${fmtMoney(r.annualRealEstateTax)}\n보험료: ${fmtMoney(r.annualHomeownerInsurance)}`);
+    loadMortgages();
+  } catch(e) { show('me-result', e.message, true); }
+}
+
+async function loadMortgages() {
+  const list = await api('GET', '/api/mortgages');
+  const el = document.getElementById('mortgage-table');
+  if (!list.length) { el.innerHTML = '<p style="margin-top:10px;color:#999">등록된 모기지 없음</p>'; return; }
+  el.innerHTML = `<table>
+    <tr><th>계좌번호</th><th>부부</th><th>주택가격</th><th>주간P&I</th><th>기대상환</th><th>MSG보조금</th><th>이자율</th><th>발급일</th><th>상태</th></tr>
+    ${list.map(m=>`<tr>
+      <td>${m.accountNumber}</td>
+      <td>${m.coupleId} (${m.coupleName})</td>
+      <td>${fmtMoney(m.originalPurchasePrice)}</td>
+      <td>${fmtMoney(m.weeklyPIPayment)}</td>
+      <td>${fmtMoney(m.expectedWeeklyRepayment)}</td>
+      <td>${fmtMoney(m.msgSubsidy)}</td>
+      <td>${(parseFloat(m.annualInterestRate)*100).toFixed(2)}%</td>
+      <td>${m.issueDate}</td>
+      <td><span class="badge badge-active">${m.status}</span></td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+// ─── 자금 관리 ───────────────────────────────────────────────
+async function calcFunds() {
+  try {
+    const r = await api('POST', '/api/weekly-funds/calculate', { weekStart: document.getElementById('wf-week').value });
+    document.getElementById('wf-result').innerHTML = `
+      <div class="funds-grid" style="margin-top:14px">
+        <div class="funds-item" style="grid-column:span 3"><div class="label">(0) 전주 이월 잔여자금</div><div class="value">${fmtMoney(r.priorRemainingFunds)}</div></div>
+        <div class="funds-item"><div class="label">(1) 주간 투자수익</div><div class="value">${fmtMoney(r.weeklyInvestmentReturn)}</div></div>
+        <div class="funds-item"><div class="label">(2) 주간 운영비</div><div class="value">${fmtMoney(r.weeklyOperatingExpense)}</div></div>
+        <div class="funds-item"><div class="label">(3) 주간 상환수입</div><div class="value">${fmtMoney(r.weeklyRepaymentIncome)}</div></div>
+        <div class="funds-item"><div class="label">(4) 주간 보조금지출</div><div class="value">${fmtMoney(r.weeklySubsidyExpense)}</div></div>
+        <div class="funds-item highlight" style="grid-column:span 2"><div class="label">사용가능 자금 (0+1+3−2−4)</div><div class="value">${fmtMoney(r.availableFunds)}</div></div>
+      </div>`;
+  } catch(e) { document.getElementById('wf-result').innerHTML = `<div class="result error">${e.message}</div>`; }
+}
+
+async function recordRemaining() {
+  try {
+    const r = await api('POST', '/api/weekly-funds/remaining', { weekStart: document.getElementById('rfr-week').value });
+    show('rfr-result', `잔여 자금 기록 완료\n주: ${r.weekStartDate}\n잔여자금: ${fmtMoney(r.remainingFunds)}\n생성일: ${r.reportGeneratedDate}`);
+  } catch(e) { show('rfr-result', e.message, true); }
+}
+
+async function loadExpected() {
+  const weekStart = document.getElementById('rp-week').value;
+  const list = await api('GET', `/api/repayments/expected?weekStart=${weekStart}`);
+  const el = document.getElementById('expected-table');
+  if (!list.length) { el.innerHTML = '<p style="color:#999;margin-top:8px">활성 모기지 없음</p>'; return; }
+  el.innerHTML = `<table>
+    <tr><th>계좌번호</th><th>부부</th><th>전액 주간지불</th><th>기대 상환액</th><th>MSG보조금</th></tr>
+    ${list.map(r=>`<tr>
+      <td>${r.accountNumber}</td><td>${r.coupleId} (${r.coupleName})</td>
+      <td>${fmtMoney(r.fullWeeklyPayment)}</td>
+      <td>${fmtMoney(r.expectedAmount)}</td>
+      <td>${fmtMoney(r.msgSubsidy)}</td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+async function submitRepayment() {
+  try {
+    const r = await api('POST', '/api/repayments', {
+      mortgageAccountNumber: document.getElementById('rp-acc').value,
+      weekStart: document.getElementById('rp-week').value,
+      actualAmount: parseFloat(document.getElementById('rp-amt').value),
+      recordedBy: document.getElementById('rp-by').value || '자금집행관리자'
+    });
+    show('rp-result', `입력 완료\n기대: ${fmtMoney(r.expectedAmount)}  실제: ${fmtMoney(r.actualAmount)}\n차이: ${fmtMoney(r.actualAmount - r.expectedAmount)}`);
+  } catch(e) { show('rp-result', e.message, true); }
+}
+
+async function loadReport() {
+  try {
+    const r = await api('GET', `/api/weekly-funds/report?weekStart=${document.getElementById('rpt-week').value}`);
+    const s = r.summary;
+    let text = `=== 주간 자금 결산서 (${r.weekStartDate}) ===\n`;
+    text += `(1) 주간 투자수익:  ${fmtMoney(s.weeklyInvestmentReturn)}\n`;
+    text += `(2) 주간 운영비:    ${fmtMoney(s.weeklyOperatingExpense)}\n`;
+    text += `(3) 주간 상환수입:  ${fmtMoney(s.weeklyRepaymentIncome)}\n`;
+    text += `(4) 주간 보조금지출:${fmtMoney(s.weeklySubsidyExpense)}\n`;
+    text += `(5) 사용가능 자금:  ${fmtMoney(s.availableFunds)}\n\n`;
+    if (r.newMortgages.length) {
+      text += `=== 이번 주 신규 모기지 (${r.newMortgages.length}건) ===\n`;
+      r.newMortgages.forEach(m => { text += `  · ${m.accountNumber} | ${m.coupleName} | ${fmtMoney(m.originalPurchasePrice)}\n`; });
+      text += '\n';
+    }
+    if (r.repaymentDiffs.length) {
+      text += `=== 상환 기대 vs 실제 ===\n`;
+      r.repaymentDiffs.forEach(d => {
+        text += `  · ${d.mortgageAccountNumber} (${d.coupleName}) 기대:${fmtMoney(d.expectedAmount)} 실제:${fmtMoney(d.actualAmount)} 차:${fmtMoney(d.diff)}\n`;
+      });
+      text += '\n';
+    }
+    if (r.remainingFundsReport) text += `주말 잔여자금: ${fmtMoney(r.remainingFundsReport.remainingFunds)}\n`;
+    show('report-result', text);
+  } catch(e) { show('report-result', e.message, true); }
+}
+
+// ─── 투자 / 운영비 ───────────────────────────────────────────
+async function saveInvestment() {
+  try {
+    const id = document.getElementById('inv-id').value.trim();
+    const name = document.getElementById('inv-name').value;
+    const ret = parseFloat(document.getElementById('inv-ret').value);
+    let r;
+    if (id) r = await api('PATCH', `/api/investments/${id}`, { estimatedAnnualReturn: ret });
+    else r = await api('POST', '/api/investments', { itemName: name, estimatedAnnualReturn: ret });
+    show('inv-result', `저장 완료 — #${r.itemNumber} ${r.itemName}: ${fmtMoney(r.estimatedAnnualReturn)}/년`);
+    loadInvestments();
+  } catch(e) { show('inv-result', e.message, true); }
+}
+
+async function loadInvestments() {
+  const list = await api('GET', '/api/investments');
+  const el = document.getElementById('invest-table');
+  if (!list.length) { el.innerHTML = '<p style="margin-top:10px;color:#999">투자 항목 없음</p>'; return; }
+  el.innerHTML = `<table>
+    <tr><th>번호</th><th>항목명</th><th>연간 예상 수익</th><th>주간 환산</th><th>갱신일</th></tr>
+    ${list.map(i=>`<tr>
+      <td>${i.itemNumber}</td><td>${i.itemName}</td>
+      <td>${fmtMoney(i.estimatedAnnualReturn)}</td>
+      <td>${fmtMoney(i.estimatedAnnualReturn/52)}</td>
+      <td>${i.lastUpdatedDate}</td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+async function loadOpEx() {
+  const r = await api('GET', '/api/operating-expense');
+  document.getElementById('oe-current').textContent =
+    `현재 연간 예상 운영비: ${fmtMoney(r.estimatedAnnualExpense)}\n(주간 환산: ${fmtMoney(r.estimatedAnnualExpense/52)})\n갱신일: ${r.lastUpdatedDate}`;
+}
+
+async function saveOpEx() {
+  try {
+    const r = await api('PUT', '/api/operating-expense', { estimatedAnnualExpense: parseFloat(document.getElementById('oe-val').value) });
+    show('oe-result', `갱신 완료 — 연간: ${fmtMoney(r.estimatedAnnualExpense)}`);
+    loadOpEx();
+  } catch(e) { show('oe-result', e.message, true); }
+}
+
+// ─── 시스템 설정 ─────────────────────────────────────────────
+async function loadConfig() {
+  const r = await api('GET', '/api/system-config');
+  document.getElementById('cfg-current').textContent =
+    `기본 연이자율: ${(parseFloat(r.defaultInterestRate)*100).toFixed(3)}%\n` +
+    `기본자금: ${fmtMoney(r.initialCapital)}\n` +
+    `소득 임계비율: ${r.incomeThresholdRatio} (고정)\n` +
+    `모기지 기간: ${r.mortgageTermMonths}개월 (고정)\n` +
+    `연간 주수: ${r.weeksPerYear} (고정)\n갱신일: ${r.lastUpdatedDate}`;
+}
+
+async function saveConfig() {
+  try {
+    const r = await api('PATCH', '/api/system-config', { defaultInterestRate: parseFloat(document.getElementById('cfg-rate').value) });
+    show('cfg-result', `변경 완료 — 새 기본 이자율: ${(parseFloat(r.defaultInterestRate)*100).toFixed(3)}%`);
+    loadConfig();
+  } catch(e) { show('cfg-result', e.message, true); }
+}
+
+async function saveCapital() {
+  try {
+    const r = await api('PATCH', '/api/system-config', { initialCapital: parseFloat(document.getElementById('cfg-capital').value) });
+    show('cfg-capital-result', `변경 완료 — 새 기본자금: ${fmtMoney(r.initialCapital)}`);
+    loadConfig();
+  } catch(e) { show('cfg-capital-result', e.message, true); }
+}
+
+// ─── 초기화 ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // 날짜 기본값: 이번 주 월요일
+  const today = new Date();
+  const day = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1));
+  const mondayStr = monday.toISOString().slice(0, 10);
+  ['wf-week','rfr-week','rp-week','rpt-week','m-week'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = mondayStr;
+  });
+  loadCouples();
+  populateCoupleSelects();
+  populateMortgageSelects();
+});
+</script>
+</body>
+</html>
